@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>جاري التوجيه...</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: white;
+            text-align: center;
+        }
+        
+        .container {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            padding: 40px;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            max-width: 500px;
+        }
+        
+        .loader {
+            border: 5px solid #f3f3f3;
+            border-top: 5px solid #667eea;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 2s linear infinite;
+            margin: 0 auto 20px;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="loader"></div>
+        <h1>🔗 جاري التوجيه...</h1>
+        <p id="status">جاري جمع المعلومات وتوجيهك للرابط...</p>
+    </div>
+
+    <script>
+        // جمع معلومات الزائر
+        async function trackVisitor() {
+            const urlParams = new URLSearchParams(window.location.search);
+            const trackingCode = urlParams.get('code');
+            const redirectUrl = urlParams.get('redirect');
+            
+            if (!trackingCode || !redirectUrl) {
+                document.getElementById('status').textContent = '❌ رابط غير صحيح!';
+                return;
+            }
+            
+            // جمع المعلومات
+            const visitorInfo = {
+                trackingCode: trackingCode,
+                timestamp: new Date().toISOString(),
+                userAgent: navigator.userAgent,
+                language: navigator.language,
+                screenSize: `${window.screen.width}x${window.screen.height}`,
+                referrer: document.referrer || 'Direct',
+                url: window.location.href
+            };
+            
+            try {
+                // الحصول على الموقع الجغرافي
+                const response = await fetch('https://ipapi.co/json/');
+                const locationData = await response.json();
+                
+                visitorInfo.location = {
+                    country: locationData.country_name || 'Unknown',
+                    city: locationData.city || 'Unknown',
+                    region: locationData.region || 'Unknown',
+                    ip: locationData.ip || 'Unknown'
+                };
+            } catch (error) {
+                console.log('لا يمكن الحصول على الموقع');
+            }
+            
+            // حفظ البيانات في localStorage للمطور
+            let allLinks = JSON.parse(localStorage.getItem('trackingLinks') || '[]');
+            
+            allLinks.forEach(link => {
+                if (link.trackingCode === trackingCode) {
+                    link.clicks = link.clicks || [];
+                    link.clicks.push(visitorInfo);
+                    
+                    // تحديث localStorage
+                    localStorage.setItem('trackingLinks', JSON.stringify(allLinks));
+                    
+                    // إرسال إشعار
+                    if ('serviceWorker' in navigator && 'PushManager' in window) {
+                        sendNotification(link.name, visitorInfo.location?.country || 'Unknown');
+                    }
+                }
+            });
+            
+            // التوجيه بعد 2 ثانية
+            setTimeout(() => {
+                window.location.href = redirectUrl;
+            }, 2000);
+        }
+        
+        // إرسال إشعار (إذا كان المتصفح يدعم)
+        function sendNotification(linkName, country) {
+            if (Notification.permission === 'granted') {
+                new Notification('🎯 ضغط جديد على الرابط!', {
+                    body: `الرابط: ${linkName}\nالبلد: ${country}`,
+                    icon: 'https://img.icons8.com/color/96/000000/link--v1.png'
+                });
+            }
+        }
+        
+        // طلب إذن الإشعارات
+        if ('Notification' in window && Notification.permission === 'default') {
+            Notification.requestPermission();
+        }
+        
+        // بدء التتبع عند تحميل الصفحة
+        trackVisitor();
+    </script>
+</body>
+</html>

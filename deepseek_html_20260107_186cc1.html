@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>منشئ روابط التتبع البسيط</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            color: white;
+        }
+        
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        }
+        
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            color: white;
+        }
+        
+        .card {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 25px;
+            color: #333;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: bold;
+            color: #555;
+        }
+        
+        input[type="url"], input[type="text"] {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #ddd;
+            border-radius: 10px;
+            font-size: 16px;
+            transition: 0.3s;
+        }
+        
+        input:focus {
+            border-color: #667eea;
+            outline: none;
+        }
+        
+        button {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 10px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            width: 100%;
+            transition: 0.3s;
+        }
+        
+        button:hover {
+            background: #5a67d8;
+            transform: translateY(-2px);
+        }
+        
+        .link-display {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 10px;
+            margin: 15px 0;
+            border: 2px dashed #667eea;
+        }
+        
+        .generated-link {
+            color: #667eea;
+            font-weight: bold;
+            word-break: break-all;
+            font-size: 18px;
+            margin: 10px 0;
+        }
+        
+        .btn-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+        }
+        
+        .btn-copy, .btn-send {
+            padding: 10px 20px;
+            border-radius: 8px;
+            border: none;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        
+        .btn-copy {
+            background: #48bb78;
+            color: white;
+        }
+        
+        .btn-send {
+            background: #4299e1;
+            color: white;
+        }
+        
+        .instructions {
+            background: #fff3cd;
+            color: #856404;
+            padding: 15px;
+            border-radius: 10px;
+            margin: 20px 0;
+            border-right: 5px solid #ffc107;
+        }
+        
+        footer {
+            text-align: center;
+            margin-top: 30px;
+            color: rgba(255, 255, 255, 0.8);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🔗 منشئ روابط التتبع</h1>
+            <p>أنشئ روابط تتبع لمعرفة من يفتحها وأين ومتى</p>
+        </header>
+
+        <div class="instructions">
+            <strong>📢 كيف تعمل؟</strong>
+            <ol style="margin-top: 10px; padding-right: 15px;">
+                <li>ضع الرابط الذي تريد تتبعه (مثال: https://facebook.com)</li>
+                <li>أنشئ رابط التتبع</li>
+                <li>انسخ الرابط وأرسله للشخص</li>
+                <li>عندما يفتح الشخص الرابط، يتم تسجيل المعلومات هنا</li>
+            </ol>
+        </div>
+
+        <div class="card">
+            <h2>🚀 إنشاء رابط تتبع جديد</h2>
+            <form id="trackForm">
+                <div class="form-group">
+                    <label for="originalUrl">🔗 الرابط الأصلي:</label>
+                    <input type="url" id="originalUrl" 
+                           placeholder="https://example.com" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="linkName">🏷️ اسم للرابط (اختياري):</label>
+                    <input type="text" id="linkName" 
+                           placeholder="رابط خاص بمجموعة الواتساب">
+                </div>
+                
+                <button type="submit">✨ إنشاء رابط التتبع</button>
+            </form>
+        </div>
+
+        <div class="card" id="resultCard" style="display: none;">
+            <h2>✅ رابطك جاهز!</h2>
+            <p>انسخ هذا الرابط وأرسله:</p>
+            
+            <div class="link-display">
+                <div class="generated-link" id="generatedLink">
+                    جاري إنشاء الرابط...
+                </div>
+                
+                <div class="btn-group">
+                    <button class="btn-copy" onclick="copyLink()">
+                        📋 نسخ الرابط
+                    </button>
+                    <button class="btn-send" onclick="shareLink()">
+                        📤 مشاركة عبر الواتساب
+                    </button>
+                </div>
+            </div>
+            
+            <div style="margin-top: 20px; padding-top: 20px; border-top: 1px solid #eee;">
+                <p><strong>📊 رابط لوحة التحكم:</strong></p>
+                <p id="dashboardLink" style="color: #4299e1; font-weight: bold;"></p>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>📊 روابطك المنشأة</h2>
+            <div id="linksList">
+                <p style="text-align: center; color: #666;">
+                    لا توجد روابط حتى الآن. أنشئ أول رابط!
+                </p>
+            </div>
+        </div>
+
+        <footer>
+            <p>© 2024 منشئ روابط التتبع البسيط | للاستخدام الأخلاقي فقط</p>
+        </footer>
+    </div>
+
+    <script>
+        // تخزين البيانات في localStorage
+        let links = JSON.parse(localStorage.getItem('trackingLinks') || '[]');
+        
+        // عند تحميل الصفحة
+        document.addEventListener('DOMContentLoaded', function() {
+            loadLinks();
+        });
+        
+        // معالجة نموذج الإنشاء
+        document.getElementById('trackForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const originalUrl = document.getElementById('originalUrl').value;
+            const linkName = document.getElementById('linkName').value || 'رابط بدون اسم';
+            
+            // إنشاء كود تتبع فريد
+            const trackingCode = 'trk_' + Math.random().toString(36).substr(2, 9);
+            
+            // إنشاء رابط التتبع
+            const trackingLink = `https://${window.location.hostname}/track.html?code=${trackingCode}&redirect=${encodeURIComponent(originalUrl)}`;
+            
+            // إنشاء رابط الداشبورد
+            const dashboardLink = `https://${window.location.hostname}/dashboard.html?code=${trackingCode}`;
+            
+            // حفظ الرابط
+            const linkData = {
+                id: Date.now(),
+                name: linkName,
+                originalUrl: originalUrl,
+                trackingCode: trackingCode,
+                trackingLink: trackingLink,
+                dashboardLink: dashboardLink,
+                createdAt: new Date().toISOString(),
+                clicks: []
+            };
+            
+            links.push(linkData);
+            localStorage.setItem('trackingLinks', JSON.stringify(links));
+            
+            // عرض النتيجة
+            document.getElementById('generatedLink').textContent = trackingLink;
+            document.getElementById('dashboardLink').textContent = dashboardLink;
+            document.getElementById('resultCard').style.display = 'block';
+            
+            // تحميل القائمة
+            loadLinks();
+            
+            // تمرير للأسفل
+            document.getElementById('resultCard').scrollIntoView({ behavior: 'smooth' });
+        });
+        
+        // تحميل الروابط
+        function loadLinks() {
+            const linksList = document.getElementById('linksList');
+            
+            if (links.length === 0) {
+                linksList.innerHTML = '<p style="text-align: center; color: #666;">لا توجد روابط حتى الآن. أنشئ أول رابط!</p>';
+                return;
+            }
+            
+            let html = '<div style="display: flex; flex-direction: column; gap: 15px;">';
+            
+            links.forEach(link => {
+                html += `
+                    <div style="background: #f8f9fa; padding: 15px; border-radius: 10px;">
+                        <div style="display: flex; justify-content: space-between; align-items: center;">
+                            <div>
+                                <h4 style="margin-bottom: 5px; color: #333;">${link.name}</h4>
+                                <p style="color: #666; font-size: 14px;">${link.originalUrl}</p>
+                                <p style="color: #667eea; font-size: 12px; margin-top: 5px;">النقرات: ${link.clicks.length}</p>
+                            </div>
+                            <div>
+                                <button onclick="viewDashboard('${link.trackingCode}')" 
+                                        style="background: #667eea; color: white; border: none; padding: 8px 15px; border-radius: 5px; cursor: pointer;">
+                                    📊 عرض الإحصائيات
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+            
+            html += '</div>';
+            linksList.innerHTML = html;
+        }
+        
+        // نسخ الرابط
+        function copyLink() {
+            const linkText = document.getElementById('generatedLink').textContent;
+            navigator.clipboard.writeText(linkText).then(() => {
+                alert('✅ تم نسخ الرابط بنجاح!');
+            });
+        }
+        
+        // مشاركة عبر الواتساب
+        function shareLink() {
+            const linkText = document.getElementById('generatedLink').textContent;
+            const whatsappUrl = `https://wa.me/?text=${encodeURIComponent('تفضل هذا الرابط: ' + linkText)}`;
+            window.open(whatsappUrl, '_blank');
+        }
+        
+        // عرض الداشبورد
+        function viewDashboard(code) {
+            const link = links.find(l => l.trackingCode === code);
+            if (link) {
+                window.open(link.dashboardLink, '_blank');
+            }
+        }
+    </script>
+</body>
+</html>
